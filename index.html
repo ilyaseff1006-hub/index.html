@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>لعبة الثقافة العامة - خلفية 3D نجوم</title>
+<style>
+body {
+  margin: 0;
+  font-family: 'Tahoma', sans-serif;
+  color: #fff;
+  overflow: hidden;
+}
+
+canvas {
+  position: fixed;
+  top:0;
+  left:0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  background: #000; /* لون الفضاء */
+}
+
+.container {
+  position: relative;
+  background: rgba(0,0,0,0.6);
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 0 30px rgba(0,0,0,0.8);
+  width: 80%;
+  max-width: 700px;
+  text-align: center;
+  margin: 50px auto;
+}
+h1 {
+  margin-bottom: 20px;
+  font-size: 26px;
+  color: #ffcc00;
+}
+.question {
+  font-size: 22px;
+  margin-bottom: 20px;
+}
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+button {
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+button:hover {
+  background: rgba(255,255,255,0.3);
+}
+#score {
+  margin-top: 20px;
+  font-size: 20px;
+  color: #00ff88;
+}
+#next {
+  margin-top: 20px;
+  padding: 10px 20px;
+  background: #ffcc00;
+  color: #000;
+  font-weight: bold;
+  border-radius: 10px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<div class="container">
+  <h1>لعبة الثقافة العامة</h1>
+  <div id="question" class="question">السؤال سيظهر هنا</div>
+  <div class="answers">
+    <button id="answer0" onclick="checkAnswer(0)"></button>
+    <button id="answer1" onclick="checkAnswer(1)"></button>
+    <button id="answer2" onclick="checkAnswer(2)"></button>
+    <button id="answer3" onclick="checkAnswer(3)"></button>
+  </div>
+  <div id="score">النقاط: 0</div>
+  <button id="next" onclick="nextQuestion()">التالي</button>
+</div>
+
+<script>
+// ======== كود الأسئلة ========
+const questionsPool = [
+  {q:"كم عدد لاعبي كرة القدم؟",a:["11","10","12","9"],c:0},
+  {q:"ما عاصمة اليابان؟",a:["طوكيو","أوساكا","كيوتو","ناغويا"],c:0},
+  {q:"من اكتشف أمريكا؟",a:["كريستوف كولومبوس","ماجلان","ابن بطوطة","فاسكو دا غاما"],c:0},
+  {q:"كم قارة في العالم؟",a:["7","6","5","8"],c:0},
+  {q:"ما هو أكبر محيط؟",a:["الهادي","الأطلسي","الهندي","المتجمد"],c:0},
+  {q:"أطول نهر في العالم؟",a:["النيل","الأمازون","اليانغتسي","الدانوب"],c:0},
+  {q:"أصغر قارة؟",a:["أستراليا","أوروبا","أفريقيا","أمريكا الجنوبية"],c:0},
+  {q:"كم عدد الكواكب في المجموعة الشمسية؟",a:["8","9","7","6"],c:0},
+  {q:"أكبر دولة عربية مساحة؟",a:["الجزائر","السعودية","السودان","مصر"],c:0},
+  {q:"ما العملة الرسمية لليابان؟",a:["الين","الدولار","اليوان","اليورو"],c:0},
+  {q:"من فاز بكأس العالم 2014؟",a:["ألمانيا","الأرجنتين","إسبانيا","فرنسا"],c:0},
+  {q:"أطول سورة في القرآن؟",a:["البقرة","آل عمران","النساء","الأنعام"],c:0},
+  {q:"عاصمة تركيا؟",a:["أنقرة","إسطنبول","إزمير","بورصة"],c:0},
+  {q:"أكبر قارة؟",a:["آسيا","أفريقيا","أوروبا","أمريكا الشمالية"],c:0},
+  {q:"من أول إنسان صعد الفضاء؟",a:["يوري غاغارين","نيل أرمسترونغ","باز ألدرين","لايكا"],c:0},
+  {q:"ما عاصمة كندا؟",a:["أوتاوا","تورونتو","مونتريال","فانكوفر"],c:0},
+  {q:"أين يقع برج بيزا؟",a:["إيطاليا","إسبانيا","فرنسا","ألمانيا"],c:0},
+  {q:"ما هو الغاز اللازم للتنفس؟",a:["الأكسجين","ثاني أكسيد الكربون","الهيدروجين","النيتروجين"],c:0},
+  {q:"كم عدد أيام السنة الكبيسة؟",a:["366","365","364","367"],c:0},
+  {q:"أطول حيوان بري؟",a:["الزرافة","الفيل","النمر","الحصان"],c:0},
+  // أضف باقي 30 سؤال بنفس النمط حتى يصبح المجموع 50
+];
+
+// ======== لعبة الأسئلة ========
+let currentIndex = 0;
+let score = 0;
+
+function shuffleArray(array){
+  for(let i=array.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [array[i],array[j]]=[array[j],array[i]];
+  }
+}
+
+function loadQuestion(){
+  const q = questionsPool[currentIndex];
+  let answers = q.a.map((ans,i)=>({text:ans,index:i}));
+  shuffleArray(answers);
+  q.shuffled = answers;
+  q.correctIndex = answers.findIndex(a=>a.index===q.c);
+
+  document.getElementById("question").textContent = q.q;
+  answers.forEach((ans,i)=>{
+    const btn = document.getElementById("answer"+i);
+    btn.textContent = ans.text;
+    btn.style.background="rgba(255,255,255,0.15)";
+    btn.disabled=false;
+  });
+}
+
+function checkAnswer(i){
+  const q = questionsPool[currentIndex];
+  if(i===q.correctIndex){
+    score++;
+    document.getElementById("answer"+i).style.background="#34a853";
+  } else {
+    document.getElementById("answer"+i).style.background="#ea4335";
+    document.getElementById("answer"+q.correctIndex).style.background="#34a853";
+  }
+  for(let j=0;j<4;j++) document.getElementById("answer"+j).disabled=true;
+  document.getElementById("score").textContent = "النقاط: "+score;
+}
+
+function nextQuestion(){
+  currentIndex++;
+  if(currentIndex>=questionsPool.length){
+    alert("انتهت اللعبة! مجموع نقاطك: "+score);
+    currentIndex=0;
+    score=0;
+  }
+  loadQuestion();
+}
+
+window.onload=loadQuestion;
+
+// ======== خلفية النجوم 3D ========
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+
+window.addEventListener('resize',()=>{
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+const numStars = 200;
+const stars = [];
+
+for(let i=0;i<numStars;i++){
+  stars.push({
+    x: Math.random()*W - W/2,
+    y: Math.random()*H - H/2,
+    z: Math.random()*W,
+    o: Math.random()
+  });
+}
+
+function drawStars(){
+  ctx.fillStyle='black';
+  ctx.fillRect(0,0,W,H);
+
+  for(let i=0;i<numStars;i++){
+    let s = stars[i];
+    s.z -= 2;
+    if(s.z <= 0) s.z = W;
+
+    let k = 128.0 / s.z;
+    let x = s.x*k + W/2;
+    let y = s.y*k + H/2;
+
+    if(x>=0 && x<=W && y>=0 && y<=H){
+      let size = (1 - s.z/W) * 3;
+      ctx.beginPath();
+      ctx.arc(x,y,size,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,"+s.o+")";
+      ctx.fill();
+    }
+  }
+  requestAnimationFrame(drawStars);
+}
+
+drawStars();
+</script>
+</body>
+</html>
